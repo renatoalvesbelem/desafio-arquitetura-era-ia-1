@@ -18,6 +18,9 @@ services:
   app:
     build: ./app
     env_file: .env
+    environment:
+      GATEWAY_URL: http://gateway:4000
+      GATEWAY_API_KEY: ${HELPDESK_GATEWAY_KEY}
     volumes:
       - ./data:/data:ro
     healthcheck:
@@ -28,3 +31,39 @@ services:
     depends_on:
       provider-fake:
         condition: service_healthy
+
+  gateway:
+    image: ghcr.io/berriai/litellm:v1.102.1
+    entrypoint: ["/gateway/entrypoint.sh"]
+    environment:
+      FAKE_OPENAI_KEY: ${FAKE_OPENAI_KEY}
+      FAKE_ANTHROPIC_KEY: ${FAKE_ANTHROPIC_KEY}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      HELPDESK_GATEWAY_KEY: ${HELPDESK_GATEWAY_KEY}
+      DATABASE_URL: postgresql://gateway:${GATEWAY_DB_PASSWORD}@gateway-db:5432/gateway
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./gateway:/gateway:ro
+    healthcheck:
+      test: ["CMD-SHELL", "[ -f /tmp/gateway-ready ]"]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+    depends_on:
+      provider-fake:
+        condition: service_healthy
+      gateway-db:
+        condition: service_healthy
+
+  gateway-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_PASSWORD: ${GATEWAY_DB_PASSWORD}
+      POSTGRES_DB: gateway
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "gateway", "-d", "gateway"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
