@@ -1,10 +1,14 @@
 from fastapi import FastAPI
 
-from . import classification, extraction, report, suggestion
+from . import extraction, report, suggestion
+from .classification import TicketClassifier
+from .gateway import GatewayModel
 from .schemas import (Classification, OrderData, PeriodInput, ReplySuggestion, TicketInput,
                       TopicsReport)
 
 app = FastAPI(title="Helpdesk")
+
+classifier = TicketClassifier(GatewayModel("ticket-classification"))
 
 
 @app.get("/health")
@@ -14,7 +18,7 @@ def health():
 
 @app.post("/tickets/classification")
 def classify_ticket(ticket: TicketInput) -> Classification:
-    return classification.classify(ticket)
+    return classifier.classify(ticket)
 
 
 @app.post("/tickets/reply-suggestion")
