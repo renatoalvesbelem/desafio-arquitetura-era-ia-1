@@ -42,7 +42,7 @@ Onde implementar: no gateway (configuração) ou na aplicação (código).
 
 **Fallback técnico: para todas as capacidades, no gateway.** Como os dois `large` são equivalentes, não existe motivo de produto para negar. A ordem em cada capacidade é primário, depois o `large` do outro provider.
 
-**Retry e timeout: no gateway, um lugar só.** Cada destino recebe no máximo 2 tentativas (1 retry, com backoff exponencial do LiteLLM). O SDK da aplicação fica com `max_retries=0`. Se os dois tivessem retry, as tentativas se multiplicariam: 3 do SDK vezes 2 do gateway seriam 6 chamadas ao primário antes do fallback. Timeouts por capacidade, em `gateway/config.yaml`: 3 s para classificação e extração (o normal é 1,1 s), 20 s para um lote do relatório (o normal é 10 s), e 4 s até o primeiro trecho na sugestão em streaming (o normal é 0,9 s).
+**Retry e timeout: no gateway, um lugar só.** Cada destino recebe no máximo 2 tentativas (1 retry, com backoff exponencial do LiteLLM). O SDK da aplicação fica com `max_retries=0`. Se os dois tivessem retry, as tentativas se multiplicariam: 3 do SDK vezes 2 do gateway seriam 6 chamadas ao primário antes do fallback. Timeouts por capacidade, em `gateway/config.yaml`: 3 s para classificação e extração (o normal é 1,1 s), 15 s para um lote do relatório (o normal é 10 s), e 4 s até o primeiro trecho na sugestão em streaming (o normal é 0,9 s).
 
 Desliguei o cooldown de deployments do LiteLLM (`disable_cooldowns: true`). Ele funciona como um circuit breaker, que está fora do escopo, e deixaria o número de tentativas por requisição dependente do histórico recente, difícil de conferir no `/admin/calls`.
 

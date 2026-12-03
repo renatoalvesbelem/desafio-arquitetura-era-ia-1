@@ -113,7 +113,7 @@ docker compose up -d --build --wait
 curl -s localhost:8000/health
 ```
 
-A primeira subida leva cerca de um minuto, quase todo ele do gateway aplicando as migrações no banco. O `--wait` só retorna com as chaves virtuais já criadas.
+Com as imagens já baixadas a subida leva uns 40 s, quase todos do gateway aplicando as migrações no banco. O `--wait` só retorna com as chaves virtuais já criadas.
 
 Serviços do compose: `provider-fake`, `edge`, `app`, `gateway` (LiteLLM, configuração em `gateway/`) e `gateway-db` (Postgres do gateway, [ADR 0008](docs/adr/0008-postgres-para-o-estado-do-gateway.md)).
 
@@ -195,7 +195,7 @@ Duas observações que não quero esconder. O D das features subiu de 0,25 para 
 
 O número máximo de tentativas por destino é 2 (a chamada e 1 retry com backoff), para todos os destinos. O retry mora só no gateway (`num_retries: 1` em `gateway/config.yaml`); o SDK da aplicação usa `max_retries=0`, para as tentativas não se multiplicarem. No pior caso uma requisição gera 6 chamadas ao provider (4 na F4).
 
-Timeout por tentativa no gateway: 3 s em F1 e F4, 4 s até o primeiro trecho na F2, 20 s por lote na F3. Detalhes nos ADRs [0003](docs/adr/0003-capacidades-logicas-e-mapeamento.md), [0004](docs/adr/0004-modo-de-execucao-por-feature.md) e [0005](docs/adr/0005-politica-de-fallback.md).
+Timeout por tentativa no gateway: 3 s em F1 e F4, 4 s até o primeiro trecho na F2, 15 s por lote na F3. Detalhes nos ADRs [0003](docs/adr/0003-capacidades-logicas-e-mapeamento.md), [0004](docs/adr/0004-modo-de-execucao-por-feature.md) e [0005](docs/adr/0005-politica-de-fallback.md).
 
 ## Tabela de fallback
 

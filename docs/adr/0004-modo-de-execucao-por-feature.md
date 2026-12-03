@@ -50,7 +50,7 @@ Três detalhes que precisei resolver:
 
 1. **A borda acumularia a resposta.** O nginx faz buffer de proxy por padrão e o `edge/nginx.conf` não desliga isso, e eu não posso alterar `edge/`. A aplicação envia o header `X-Accel-Buffering: no`, que o nginx respeita por resposta.
 2. **Erro no meio.** Depois do primeiro trecho o status `200` já foi enviado. Se a geração quebra, o cliente recebe `event: error` com `{"ticket_id": ..., "message": "A geração foi interrompida"}` e o stream termina. Não tento recomeçar em outro modelo, porque o atendente veria o começo do texto duas vezes.
-3. **Erro antes do primeiro trecho.** A aplicação puxa o primeiro trecho antes de abrir a resposta. Se nenhum destino responde, o cliente recebe um `503` comum em vez de um `200` seguido de erro. Com o primário travado, o primeiro trecho chegou em 11,5 s pelo outro provider (duas tentativas de 4 s no primário), abaixo dos 30 s de silêncio que a borda tolera.
+3. **Erro antes do primeiro trecho.** A aplicação puxa o primeiro trecho antes de abrir a resposta. Se nenhum destino responde, o cliente recebe um `503` comum em vez de um `200` seguido de erro. Com o primário travado, o primeiro trecho chegou em 11 s pelo outro provider (duas tentativas de 4 s no primário), abaixo dos 30 s de silêncio que a borda tolera.
 
 O custo: a conexão fica aberta os 16 s, ocupando uma thread da aplicação e uma conexão na borda por atendente. Para o volume do helpdesk isso não é problema; para dez vezes esse volume, a rota teria de virar assíncrona de verdade (`async def`).
 
@@ -79,7 +79,9 @@ O trabalho roda numa thread da própria aplicação, com o estado dos trabalhos 
 
 Dentro do trabalho, os lotes rodam 4 de cada vez. O mês inteiro terminou em 88 s, com as 34 chamadas `topics` registradas no `/admin/calls`. A agregação é feita na ordem original dos lotes, para o resultado ser idêntico ao do processamento sequencial (o teste de caracterização compara com o snapshot da v1).
 
-Uma tarefa nunca fica presa em `running`: cada chamada ao gateway tem timeout (20 s por tentativa no gateway, 40 s no cliente), e qualquer exceção leva a tarefa a `failed` com o motivo. Com os dois providers em `error_500`, a tarefa chegou a `failed` em 7 s.
+Uma tarefa nunca fica presa em `running`: cada chamada ao gateway tem timeout (15 s por tentativa no gateway, 50 s no cliente), e qualquer exceção leva a tarefa a `failed` com o motivo. Com os dois providers em `error_500`, a tarefa chegou a `failed` em 7 s; com os dois travados, em 50 s.
+
+Esses dois números saíram de um erro que a verificação final pegou. Na primeira versão eram 20 s e 40 s, e com o provider primário travado a tarefa falhava aos 40 s sem nunca tentar o outro provider: duas tentativas de 20 s no primário já consumiam todo o tempo do cliente. O timeout do cliente precisa cobrir as duas tentativas no primário e mais uma resposta normal do fallback (15 + 15 + 10 s, mais o backoff).
 
 Isso também resolve a fricção "desistir não é cancelar": não existe mais uma requisição longa para a borda abandonar.
 
@@ -95,8 +97,8 @@ Síncrono, com os mesmos timeouts da F1. A diferença está no que acontece na f
 
 | camada | F1 e F4 | F2 | F3 (por lote) |
 |---|---|---|---|
-| gateway, por tentativa | 3 s | 4 s até o primeiro trecho | 20 s |
-| cliente da aplicação | 12 s | 30 s entre trechos | 40 s |
+| gateway, por tentativa | 3 s | 4 s até o primeiro trecho | 15 s |
+| cliente da aplicação | 12 s | 30 s entre trechos | 50 s |
 | borda | 30 s sem bytes | 30 s sem bytes | não se aplica (o `POST` responde na hora) |
 
 A regra que segui: cada camada desiste antes da camada acima dela, para que quem responde ao cliente seja sempre a aplicação, com um erro que explica o que houve, e nunca o `504` da borda.
