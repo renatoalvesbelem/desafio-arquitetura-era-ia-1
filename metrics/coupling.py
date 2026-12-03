@@ -127,8 +127,8 @@ def plot(rows: list[dict], title: str, target: Path):
     fig, ax = plt.subplots(figsize=(7.5, 7.5))
     ax.fill([0, 0.5, 0.5, 0], [0, 0, 0.5, 0.5], color="#d9534f", alpha=0.10, linewidth=0)
     ax.fill([0.5, 1, 1, 0.5], [0.5, 0.5, 1, 1], color="#f0ad4e", alpha=0.10, linewidth=0)
-    ax.text(0.02, 0.02, "zona de dor", color="#a94442", fontsize=9)
-    ax.text(0.98, 0.98, "zona de inutilidade", color="#8a6d3b", fontsize=9, ha="right", va="top")
+    ax.text(0.25, 0.42, "zona de dor", color="#a94442", fontsize=9, ha="center")
+    ax.text(0.75, 0.92, "zona de inutilidade", color="#8a6d3b", fontsize=9, ha="center")
     ax.plot([0, 1], [1, 0], color="#444", linewidth=1.2, linestyle="--", label="Main Sequence (A + I = 1)")
 
     # componentes que caem no mesmo ponto dividem um rótulo só
@@ -137,7 +137,10 @@ def plot(rows: list[dict], title: str, target: Path):
         points.setdefault((row["i"], row["a"]), []).append(row["component"])
     for (i, a), names in points.items():
         ax.scatter([i], [a], s=60, color="#1f77b4", zorder=3)
-        ax.annotate(", ".join(names), (i, a), textcoords="offset points", xytext=(7, 7), fontsize=8)
+        # um nome por linha, empilhado acima do ponto; na borda direita o texto vai para a esquerda
+        right = i > 0.9
+        ax.annotate("\n".join(names), (i, a), textcoords="offset points",
+                    xytext=(-7 if right else 7, 7), ha="right" if right else "left", fontsize=8)
 
     ax.set_xlim(-0.05, 1.05)
     ax.set_ylim(-0.05, 1.05)
