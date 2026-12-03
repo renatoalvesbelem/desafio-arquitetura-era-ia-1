@@ -1,0 +1,11 @@
+component,ca,ce,i,a,d
+classification,1,2,0.67,0.0,0.33
+extraction,1,2,0.67,0.0,0.33
+gateway,1,1,0.5,0.0,0.5
+jobs,1,1,0.5,0.0,0.5
+main,0,9,1.0,0.0,0.0
+ports,8,0,0.0,0.6,0.4
+report,1,2,0.67,0.0,0.33
+schemas,5,0,0.0,0.0,1.0
+suggestion,1,2,0.67,0.0,0.33
+tickets,1,1,0.5,0.0,0.5
