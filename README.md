@@ -339,7 +339,7 @@ Exemplo: passar a classificação de `gpt-fake-large` para `gpt-fake-mini`. O bl
       output_cost_per_token: 0.0000006       # era 0.00001
 ```
 
-Depois reinicie só o gateway e espere ele ficar saudável (uns 25 s):
+Depois reinicie só o gateway e espere ele ficar saudável (levou 13 s aqui):
 
 ```
 docker compose restart gateway && docker compose up -d --wait gateway
@@ -357,7 +357,7 @@ docker compose ps app
 
 O `/admin/calls` mostra `"model":"gpt-fake-mini"`, e a coluna STATUS do `docker compose ps app` mostra que o container está no ar desde antes da troca. Para desfazer: `git checkout gateway/config.yaml` e o mesmo comando de restart.
 
-Enquanto o gateway reinicia, as chamadas da aplicação respondem `503`. Em produção o gateway teria mais de uma réplica para a troca não ter janela.
+Enquanto o gateway reinicia, as chamadas da aplicação respondem `503` na hora (medi uns 10 s de janela). Em produção o gateway teria mais de uma réplica para a troca não ter janela.
 
 ## Roteiro de governança
 

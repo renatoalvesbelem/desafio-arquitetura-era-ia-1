@@ -133,4 +133,12 @@ Medição final da `v2-decoupled`:
 
 **O que eu faria diferente**
 
-O agente acertou de primeira, e acho que foi por causa do piloto e da lista fechada, não por sorte. Na primeira versão do plano (antes da revisão) a instrução seria "reduza o Ca do `config`", e ele teria cumprido a instrução e entregado um `config` ainda na zona de dor, com um relatório dizendo que estava tudo certo. Quem pegou o erro foi a medição do piloto, antes de o agente entrar.
+O agente acertou de primeira, e acho que foi por causa do piloto e da lista fechada, não por sorte. Na primeira versão do plano (antes da revisão) a instrução seria "reduza o Ca do `config`". Minha aposta é que ele cumpriria a instrução ao pé da letra e o `config` continuaria na zona de dor. Quem pegou esse erro foi a medição do piloto, antes de o agente entrar.
+
+## Segundo handoff: os fluxos da `main`
+
+Usei o mesmo esquema depois da tag `v2-decoupled`, para a mudança de modo de execução (F2 em streaming, F3 assíncrona, timeouts e `503`). Antes de entregar, testei eu mesmo, direto no gateway, o que dependia de comportamento da ferramenta: como o LiteLLM entrega um erro no meio do stream, quantas tentativas ele faz por destino e quanto tempo leva cada cenário de falha. Esses fatos foram no briefing como dados, para o agente não precisar adivinhar.
+
+O critério de aceite foi: suíte de caracterização atualizada para o contrato novo com os mesmos snapshots de conteúdo, testes novos em `tests/flows/` cobrindo cada requisito de experiência e cada cenário de falha pela borda, métrica sem ninguém novo na zona de dor (com a instrução de reportar, e não de acrescentar import, se alguém caísse lá) e os mesmos `grep` de antes.
+
+Aceitei o código, com duas ressalvas minhas depois da revisão. Removi um tipo que ficou sem uso em `schemas.py`. E a verificação final num clone limpo pegou um erro que era meu, não do agente: os timeouts que eu tinha definido para o relatório (20 s por tentativa no gateway, 40 s no cliente) faziam a tarefa falhar com o provider primário travado sem nunca chegar ao fallback. Os testes passavam, porque o cenário "provider do relatório em `timeout`" não estava na lista que eu entreguei. Corrigi os números (15 s e 50 s) e registrei no ADR 0004. A lição é a mesma do piloto: o agente cumpre o que está escrito, e o que não está no critério de aceite ninguém confere.

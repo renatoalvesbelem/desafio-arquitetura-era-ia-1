@@ -27,7 +27,7 @@ Não coloquei volume nomeado. O gasto acumulado some com `docker compose down`, 
 
 ## Consequências
 
-Uma peça a mais para operar, e a subida do gateway fica uns 25 s mais lenta por causa das migrações do LiteLLM. Em troca, chave, orçamento e limite ficam fora da aplicação e sobrevivem a um restart do gateway (que é como se troca um modelo).
+Uma peça a mais para operar, e a primeira subida do gateway leva uns 25 s por causa das migrações do LiteLLM no banco (um restart depois disso leva 13 s). Em troca, chave, orçamento e limite ficam fora da aplicação e sobrevivem a um restart do gateway (que é como se troca um modelo).
 
 ## Evidência
 

@@ -79,7 +79,7 @@ O trabalho roda numa thread da própria aplicação, com o estado dos trabalhos 
 
 Dentro do trabalho, os lotes rodam 4 de cada vez. O mês inteiro terminou em 88 s, com as 34 chamadas `topics` registradas no `/admin/calls`. A agregação é feita na ordem original dos lotes, para o resultado ser idêntico ao do processamento sequencial (o teste de caracterização compara com o snapshot da v1).
 
-Uma tarefa nunca fica presa em `running`: cada chamada ao gateway tem timeout (15 s por tentativa no gateway, 50 s no cliente), e qualquer exceção leva a tarefa a `failed` com o motivo. Com os dois providers em `error_500`, a tarefa chegou a `failed` em 7 s; com os dois travados, em 50 s.
+Uma tarefa nunca fica presa em `running`: cada chamada ao gateway tem timeout (15 s por tentativa no gateway, 50 s no cliente), e qualquer exceção leva a tarefa a `failed` com o motivo. Com os dois providers em `error_500`, a tarefa chegou a `failed` em 7 s; com os dois travados, em 51 s. Com só o primário travado, o relatório de um dia terminou pelo outro provider em 43 s.
 
 Esses dois números saíram de um erro que a verificação final pegou. Na primeira versão eram 20 s e 40 s, e com o provider primário travado a tarefa falhava aos 40 s sem nunca tentar o outro provider: duas tentativas de 20 s no primário já consumiam todo o tempo do cliente. O timeout do cliente precisa cobrir as duas tentativas no primário e mais uma resposta normal do fallback (15 + 15 + 10 s, mais o backoff).
 
