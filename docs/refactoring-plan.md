@@ -89,3 +89,48 @@ Critério de pronto revisado:
 3. `grep -rE "gpt-fake|claude-fake|FAKE_OPENAI_KEY|FAKE_ANTHROPIC_KEY|sk-fake|sk-ant" app/` vazio, e o serviço `app` sem `env_file`.
 4. Suíte de caracterização passando sem alteração (`git diff v1-coupled -- tests/characterization/` vazio).
 5. `/admin/calls` mostrando as quatro tarefas chegando aos mesmos modelos `large` de antes.
+
+## Handoff para o agente
+
+Com o piloto feito e o plano revisado, entreguei a escala da refatoração a um agente de IA (Claude Code, com o modelo Sonnet rodando como subagente). O piloto eu fiz à mão de propósito: queria que o agente tivesse um exemplo pronto da forma do código para copiar, e não uma descrição.
+
+**O que entreguei ao agente**
+
+- Este plano, com a seção de revisão e a tabela da estrutura-alvo.
+- O código do piloto (`ports.py`, `gateway.py` e `classification.py` já convertidos) como referência de estilo.
+- A lista fechada do que cada arquivo deveria virar, incluindo o que apagar (`llm.py`, `config.py`), a dependência `anthropic` a remover e a mudança no serviço `app` do compose.
+- As restrições: comportamento externo idêntico; nada de retry, timeout, streaming, tratamento de erro novo ou log (isso é da etapa seguinte e mudaria o que a suíte fixou); não tocar em `provider-fake/`, `edge/`, `data/`, `tests/`, `metrics/`, `docs/` e `gateway/`; não rodar nenhum comando git que altere estado.
+- A instrução de parar e reportar se algo do plano fosse contraditório, em vez de improvisar.
+
+**Como aceitei ou rejeitei**
+
+Pedi ao agente a saída crua de seis verificações e não aceitei o relatório dele como prova: rodei tudo de novo eu mesmo depois que ele terminou.
+
+| verificação | critério | resultado |
+|---|---|---|
+| `pytest tests/characterization -q` | 18 passando, sem tocar nos testes | 18 passed |
+| `git diff v1-coupled -- tests/ provider-fake/ edge/ data/` | vazio | vazio |
+| `python metrics/coupling.py app/helpdesk v2-decoupled` | ninguém na zona de dor além de `schemas` | só `schemas` |
+| `grep -rnE "gpt-fake\|claude-fake\|FAKE_OPENAI_KEY\|FAKE_ANTHROPIC_KEY\|sk-fake\|sk-ant" app/` | vazio | vazio |
+| `docker compose exec app env \| grep -iE "FAKE\|sk-"` | só a chave do gateway | só `GATEWAY_API_KEY` |
+| `/admin/calls` depois da suíte | as quatro tarefas nos mesmos modelos `large` da v1 | `classify` e `extract` em `gpt-fake-large`, `suggest` e `topics` em `claude-fake-large`, todas com status 200 |
+
+Além disso li o diff inteiro, arquivo por arquivo. A métrica e os testes dizem que a estrutura e o comportamento estão certos, mas não dizem se o agente inventou coisa a mais. Não inventou: o diff ficou em 102 linhas adicionadas e 105 removidas, sem nada fora da lista.
+
+Medição final da `v2-decoupled`:
+
+| componente | Ca | Ce | I | A | D |
+|---|---|---|---|---|---|
+| classification | 1 | 2 | 0.67 | 0 | 0.33 |
+| extraction | 1 | 2 | 0.67 | 0 | 0.33 |
+| gateway | 1 | 1 | 0.50 | 0 | 0.50 |
+| main | 0 | 7 | 1.00 | 0 | 0 |
+| ports | 6 | 0 | 0 | 1.00 | 0 |
+| report | 1 | 2 | 0.67 | 0 | 0.33 |
+| schemas | 5 | 0 | 0 | 0 | 1.00 |
+| suggestion | 1 | 2 | 0.67 | 0 | 0.33 |
+| tickets | 1 | 1 | 0.50 | 0 | 0.50 |
+
+**O que eu faria diferente**
+
+O agente acertou de primeira, e acho que foi por causa do piloto e da lista fechada, não por sorte. Na primeira versão do plano (antes da revisão) a instrução seria "reduza o Ca do `config`", e ele teria cumprido a instrução e entregado um `config` ainda na zona de dor, com um relatório dizendo que estava tudo certo. Quem pegou o erro foi a medição do piloto, antes de o agente entrar.
